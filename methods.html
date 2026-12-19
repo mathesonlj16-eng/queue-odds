@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Methods and limits · Queue Odds</title><link rel="stylesheet" href="style.css"></head><body>
+<header><a class="brand" href="index.html">Queue Odds</a><nav><a href="index.html">Projects</a><a href="methods.html">Methods</a></nav></header>
+<main><h1>Methods and limits</h1>
+<p class="note">A statistical estimate from public data, not an engineering study. It says how projects like this one have fared historically; it can&#x27;t see a project&#x27;s finances, permits or contracts.</p>
+<h2>What the number means</h2>
+<p>For requests filed in 2021 or later, the site shows the chance a project comes online within five years of its request. For projects already waiting longer than that, it shows a rough chance of eventually coming online. Bands: Low under 5%, Medium 5–15%, High 15% or more.</p>
+<p>The estimate uses only what was known the day the request was filed: grid operator, state, utility, technology, size, service type, request date, and how crowded the queue was nearby in the year before (same county, state and substation). Study costs are shown on project pages but are not part of the score, because most projects in the queue don't have a study yet.</p>
+<h2>How well it works: an honest backtest</h2>
+<p>Models were trained only on requests filed up to 2017 and tested on 4,846 requests filed in 2018–2020 in the seven ISOs. All of them have had five years to come online, so the answer is known for every one, including those still waiting. 7.0% came online within five years.</p>
+<table><tr><th>Model</th><th class="num">AUC</th><th class="num">Brier score</th><th class="num">Worst gap (points)</th><th>Within 5 points in every risk band</th></tr><tr><td>Historical rates (baseline)</td><td class='num'>0.675</td><td class='num'>0.068</td><td class='num'>18.0</td><td>No</td></tr><tr><td>Model, recalibrated (method set in advance)</td><td class='num'>0.635</td><td class='num'>0.064</td><td class='num'>5.1</td><td>No</td></tr><tr><td>Model, trained to 2017 (used on this site)</td><td class='num'>0.791</td><td class='num'>0.061</td><td class='num'>4.4</td><td>Yes</td></tr></table>
+<p class="muted">AUC: how well the estimates rank projects that came online above those that didn't (0.5 = chance, 1 = perfect). Brier score: average squared error of the probabilities (lower is better). Worst gap: the largest difference between predicted and actual rates across risk bands with at least 100 requests.</p>
+<img class="chart" src="calibration.png" alt="Calibration chart: predicted against actual share online within five years, by risk band, for the model and the baseline. The model stays within five points in every band; the baseline over-predicts by up to 18 points.">
+<p>The site uses the same recipe retrained on all requests filed up to 2020. The method chosen in advance (train to 2015, recalibrate on 2016–17) ranked projects less well and sits just outside the calibration bar (worst gap 5.1 points); the simpler model was chosen after seeing the test, so its numbers are slightly optimistic. The real check comes when the 2021 requests reach their five-year mark at the end of 2026.</p>
+<h2>Do study costs help?</h2>
+<p>Among projects with a study, adding the study's cost per kW improves the prediction of whether they are eventually built (cross-validated AUC):</p>
+<table><tr><th>Region</th><th class="num">Projects</th><th class="num">Without cost</th><th class="num">With cost</th></tr><tr><td>PJM</td><td class='num'>1,410</td><td class='num'>0.865</td><td class='num'>0.894</td></tr><tr><td>SPP</td><td class='num'>94</td><td class='num'>0.924</td><td class='num'>0.941</td></tr><tr><td>both</td><td class='num'>1,504</td><td class='num'>0.881</td><td class='num'>0.904</td></tr></table>
+<p class="muted">PJM's gain is modest but larger than run-to-run variation; SPP's is within the noise on 94 projects.</p>
+<h2>Limits</h2><ul>
+<li>A statistical estimate from public data, not an engineering study or a forecast for any single project.</li>
+<li>Covers the seven ISOs only. The non-ISO West and Southeast lack online dates in the source data.</li>
+<li>Calibration holds within 5 points, but at very low probabilities the relative error is large (3.6% predicted vs 0.5% actual in the lowest band).</li>
+<li>Requests filed after 2020 are scored as if filed in 2020; recent rule changes (FERC Order 2023 cluster studies) are newer than the training data.</li>
+<li>Study costs cover PJM and SPP reports with standard cost tables, mostly from 2014 on. Older and image-only reports aren't read.</li>
+<li>Typical time to operation is the history of similar projects that came online, not a schedule.</li>
+</ul>
+<h2 id="data">Download the data</h2>
+<p>Licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; please credit Queue Odds and the sources below.</p><ul>
+<li><a href="download/upgrade_costs.csv">upgrade_costs.csv</a>: study costs for PJM and SPP projects, each with a link to its source report and page.</li>
+<li><a href="download/queue_scores.csv">queue_scores.csv</a>: every project on this site, with its score, band, top factors and typical time to operation.</li>
+<li><a href="download/backtest.json">backtest.json</a> and <a href="download/backtest_calibration.csv">backtest_calibration.csv</a>: the backtest results.</li>
+<li><a href="download/DATA_DICTIONARY.md">DATA_DICTIONARY.md</a>, <a href="download/README.md">README.md</a>, <a href="download/LICENSE">LICENSE</a>.</li></ul>
+<h2>Sources and credit</h2><ul>
+<li>Lawrence Berkeley National Laboratory, <i>Queued Up</i> interconnection queue data (CC BY 4.0): 38,066 historical requests.</li>
+<li>Live ISO queues via the open-source <i>gridstatus</i> library.</li>
+<li>PJM System Impact Study reports and SPP Facility Study reports, public on pjm.com and opsportal.spp.org; links on each project page.</li>
+<li>County shapes: <i>us-atlas</i>, from US Census Bureau boundaries.</li></ul></main>
+<footer>A statistical estimate from public data, not an engineering study. It says how projects like this one have fared historically; it can&#x27;t see a project&#x27;s finances, permits or contracts. Data: Lawrence Berkeley National Laboratory "Queued Up" (CC BY 4.0), live ISO queues via gridstatus,
+and public PJM and SPP study reports. <a href="methods.html">Methods and limits</a> · <a href="methods.html#data">Download the data</a> (CC BY 4.0).</footer></body></html>

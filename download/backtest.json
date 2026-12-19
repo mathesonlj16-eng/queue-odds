@@ -1,0 +1,74 @@
+{
+ "population": {
+  "isos": [
+   "PJM",
+   "MISO",
+   "ERCOT",
+   "CAISO",
+   "SPP",
+   "NYISO",
+   "ISO-NE"
+  ],
+  "test_n": 4846,
+  "test_y5_rate": 0.0702,
+  "test_excluded_missing_online_date": 1,
+  "train_y5_rate": 0.164
+ },
+ "baseline raw": {
+  "n": 4846,
+  "built_rate": 0.0702,
+  "mean_pred": 0.1205,
+  "auc": 0.6753,
+  "brier": 0.0679,
+  "log_loss": 0.2553,
+  "max_gap_pts": 18.0,
+  "bands_checked": 6,
+  "within_5_pts": false
+ },
+ "baseline recalibrated": {
+  "n": 4846,
+  "built_rate": 0.0702,
+  "mean_pred": 0.1033,
+  "auc": 0.5614,
+  "brier": 0.0667,
+  "log_loss": 0.257,
+  "max_gap_pts": 12.4,
+  "bands_checked": 5,
+  "within_5_pts": false
+ },
+ "lightgbm raw": {
+  "n": 4846,
+  "built_rate": 0.0702,
+  "mean_pred": 0.1077,
+  "auc": 0.7909,
+  "brier": 0.0609,
+  "log_loss": 0.2301,
+  "max_gap_pts": 4.4,
+  "bands_checked": 5,
+  "within_5_pts": true
+ },
+ "lightgbm recalibrated (primary)": {
+  "n": 4846,
+  "built_rate": 0.0702,
+  "mean_pred": 0.0981,
+  "auc": 0.6347,
+  "brier": 0.0641,
+  "log_loss": 0.2478,
+  "max_gap_pts": 5.1,
+  "bands_checked": 4,
+  "within_5_pts": false
+ },
+ "sensitivity | primary, undated built counted as online": {
+  "n": 4847,
+  "built_rate": 0.0704,
+  "mean_pred": 0.0981,
+  "auc": 0.6332,
+  "brier": 0.0643,
+  "log_loss": 0.2483,
+  "max_gap_pts": 5.1,
+  "bands_checked": 4,
+  "within_5_pts": false
+ },
+ "survival (Week 9) | cox c_index": 0.7002,
+ "survival (Week 9) | baseline c_index": 0.673
+}

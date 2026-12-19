@@ -1,0 +1,81 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Queue Odds: which grid connection requests will get built?</title><link rel="stylesheet" href="style.css"></head><body>
+<header><a class="brand" href="index.html">Queue Odds</a><nav><a href="index.html">Projects</a><a href="methods.html">Methods</a></nav></header>
+<main><h1>Which grid connection requests will actually get built?</h1>
+<p class="sub">Odds for 5,190 power projects waiting in the seven US grid operator (ISO) queues, from what happened to 14,915 earlier requests in the same queues.</p>
+<div class="kpi"><div><b>5,190</b><span>projects in the queue</span></div>
+<div><b>3%</b><span>median chance of coming online within 5 years (requests from 2021 on)</span></div>
+<div><b>227</b><span>of 3,858 recent requests in the High band (≥15%)</span></div></div>
+<p class="note">A statistical estimate from public data, not an engineering study. It says how projects like this one have fared historically; it can&#x27;t see a project&#x27;s finances, permits or contracts.</p>
+<h2>Where they are</h2><div id="map-wrap"><svg id="map" role="img" aria-label="Map of US counties shaded by the number of projects in ISO queues"></svg>
+<div class="legend">Projects per county: <i style='background:var(--s1)'></i>1–2<i style='background:var(--s2)'></i>3–5<i style='background:var(--s3)'></i>6–10<i style='background:var(--s4)'></i>11–20<i style='background:var(--s5)'></i>21+</div><p class="muted">Hover a county for counts; click one to list its projects below.</p></div>
+<h2 id="table">Projects</h2>
+<div class="filters"><select id="f-iso" aria-label="Grid operator"><option value="">All grid operators</option><option>CAISO</option><option>ERCOT</option><option>ISO-NE</option><option>MISO</option><option>NYISO</option><option>PJM</option><option>SPP</option></select>
+<select id="f-kind" aria-label="Which requests"><option value="p5">Filed 2021 on: chance within 5 years</option><option value="p_event">Waiting 5+ years: rough eventual chance</option><option value="">All requests</option></select>
+<select id="f-band" aria-label="Risk band"><option value="">All bands</option><option>High</option><option>Medium</option><option>Low</option></select>
+<input id="f-q" type="search" placeholder="Search name, ID, state, county…" aria-label="Search"><button id="clear-county">Clear county</button>
+<span id="count" class="muted"></span></div>
+<table><thead><tr><th data-k="name">Project</th><th data-k="iso">Operator</th><th data-k="state">State</th><th data-k="tech">Technology</th>
+<th data-k="mw" class="num">MW</th><th data-k="year" class="num">Requested</th><th data-k="score" class="num">Chance</th><th data-k="band">Band</th>
+<th data-k="kw" class="num">Study cost $/kW</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="filters"><button id="prev">Previous</button><span id="pager" class="muted"></span><button id="next">Next</button></div>
+<p class="muted">Requests filed from 2021 on show the chance of coming online within 5 years. Requests already waiting longer (marked *) show a rougher chance of eventually coming online; the two aren't comparable, so they're listed separately. Click a column to sort.</p>
+<div id="tip"></div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script><script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script>
+const BANDS = {Low:0, Medium:1, High:2};
+let rows = [], view = [], sortKey = "score", sortDir = -1, page = 0, county = null; const PER = 50;
+const tip = document.getElementById("tip");
+function fmtPct(p){return p < 0.01 ? "<1%" : Math.round(100*p) + "%";}
+function esc(s){return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function apply(){
+  const kind = document.getElementById("f-kind").value, iso = document.getElementById("f-iso").value, band = document.getElementById("f-band").value,
+        q = document.getElementById("f-q").value.trim().toLowerCase();
+  view = rows.filter(r => (!kind || r.kind === kind) && (!iso || r.iso === iso) && (!band || r.band === band) && (!county || r.fips === county) &&
+    (!q || (r.id + " " + r.name + " " + r.state + " " + r.county + " " + r.tech).toLowerCase().includes(q)));
+  view.sort((a, b) => { const x = a[sortKey], y = b[sortKey]; return (x === y ? 0 : (x ?? -1) > (y ?? -1) ? 1 : -1) * sortDir; });
+  page = 0; render();
+}
+function render(){
+  const body = document.getElementById("rows"); const start = page * PER;
+  body.innerHTML = view.slice(start, start + PER).map(r => `<tr><td><a href="project/${r.slug}.html">${esc(r.name || r.id)}</a><div class="muted">${esc(r.id)}</div></td>
+    <td>${esc(r.iso)}</td><td>${esc(r.state)}</td><td>${esc(r.tech)}</td><td class="num">${r.mw.toLocaleString()}</td><td class="num">${r.year}</td>
+    <td class="num">${fmtPct(r.score)}${r.kind === "p_event" ? "*" : ""}</td><td><span class="band ${r.band}">${r.band}</span></td>
+    <td class="num">${r.kw == null ? "" : "$" + Math.round(r.kw).toLocaleString()}</td></tr>`).join("");
+  document.getElementById("count").textContent = `${view.length.toLocaleString()} projects` + (county ? ` in ${countyName(county)}` : "");
+  document.getElementById("pager").textContent = view.length ? `${start + 1}–${Math.min(start + PER, view.length)}` : "0";
+  document.getElementById("clear-county").style.display = county ? "" : "none";
+}
+let names = {}; function countyName(f){return names[f] || f;}
+document.querySelectorAll("th[data-k]").forEach(th => th.addEventListener("click", () => {
+  const k = th.dataset.k; sortDir = (sortKey === k) ? -sortDir : (k === "name" || k === "iso" || k === "state" || k === "tech" ? 1 : -1); sortKey = k; apply(); }));
+["f-kind", "f-iso", "f-band"].forEach(id => document.getElementById(id).addEventListener("change", apply));
+document.getElementById("f-q").addEventListener("input", apply);
+document.getElementById("prev").onclick = () => { if (page > 0) { page--; render(); } };
+document.getElementById("next").onclick = () => { if ((page + 1) * PER < view.length) { page++; render(); } };
+document.getElementById("clear-county").onclick = () => { county = null; document.querySelectorAll("#map path.c.sel").forEach(p => p.classList.remove("sel")); apply(); };
+
+fetch("data/projects.json").then(r => r.json()).then(d => {
+  rows = d; apply();
+  const byC = {}; for (const r of rows) { if (!r.fips) continue; const c = byC[r.fips] ??= {n:0, mw:0, high:0}; c.n++; c.mw += r.mw; if (r.band === "High") c.high++; }
+  drawMap(byC);
+});
+function drawMap(byC){
+  if (!window.d3 || !window.topojson) { document.getElementById("map-wrap").innerHTML = "<p class='muted'>Map unavailable (couldn't load the map library).</p>"; return; }
+  d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3/counties-albers-10m.json").then(us => {
+    const svg = d3.select("#map").attr("viewBox", "0 0 975 610");
+    const path = d3.geoPath(); const breaks = [1, 3, 6, 11, 21]; const cls = n => n >= 21 ? 5 : n >= 11 ? 4 : n >= 6 ? 3 : n >= 3 ? 2 : 1;
+    const counties = topojson.feature(us, us.objects.counties).features;
+    counties.forEach(f => names[f.id] = f.properties.name + " County");
+    svg.append("g").selectAll("path").data(counties).join("path").attr("class", "c").attr("d", path)
+      .attr("fill", f => byC[f.id] ? `var(--s${cls(byC[f.id].n)})` : "var(--z0)")
+      .on("mousemove", (e, f) => { const c = byC[f.id]; tip.style.display = "block"; tip.style.left = (e.clientX + 12) + "px"; tip.style.top = (e.clientY + 12) + "px";
+        tip.innerHTML = `<b>${esc(f.properties.name)}</b><br>` + (c ? `${c.n} projects in the queue · ${Math.round(c.mw).toLocaleString()} MW<br>${c.high} in the High band` : "No active ISO projects"); })
+      .on("mouseleave", () => tip.style.display = "none")
+      .on("click", (e, f) => { if (!byC[f.id]) return; county = f.id; apply(); document.getElementById("table").scrollIntoView({behavior: "smooth"}); });
+    svg.append("path").attr("class", "st").attr("d", path(topojson.mesh(us, us.objects.states, (a, b) => a !== b)));
+  });
+}
+</script></main>
+<footer>A statistical estimate from public data, not an engineering study. It says how projects like this one have fared historically; it can&#x27;t see a project&#x27;s finances, permits or contracts. Data: Lawrence Berkeley National Laboratory "Queued Up" (CC BY 4.0), live ISO queues via gridstatus,
+and public PJM and SPP study reports. <a href="methods.html">Methods and limits</a> · <a href="methods.html#data">Download the data</a> (CC BY 4.0).</footer></body></html>
